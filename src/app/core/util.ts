@@ -1,4 +1,6 @@
 export const FRETE = 20;
+export const FRETE_GRATIS_ACIMA = 500;
+export const calcularFrete = (subtotal: number) => (subtotal >= FRETE_GRATIS_ACIMA ? 0 : FRETE);
 
 export const soDigitos = (s: string) => s.replace(/\D/g, '');
 

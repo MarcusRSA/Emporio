@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AvisoService } from '../core/aviso.service';
 import { ContaService } from '../core/conta.service';
 import { Pedido } from '../core/models';
-import { IconeComponent, TopoComponent } from '../shared/ui';
+import { FotoPipe, IconeComponent, TopoComponent } from '../shared/ui';
 import { FormCartaoComponent, FormEnderecoComponent } from './formularios';
 
 @Component({
@@ -58,13 +58,13 @@ export class PerfilComponent {
 @Component({
   selector: 'app-pedidos',
   standalone: true,
-  imports: [TopoComponent, IconeComponent, DatePipe, CurrencyPipe],
+  imports: [TopoComponent, IconeComponent, DatePipe, CurrencyPipe, FotoPipe],
   template: `
     <app-topo titulo="Seus pedidos" [carrinho]="false" />
     <section class="pagina estreita">
       @for (p of conta.pedidos(); track p.id) {
         <div class="item">
-          <img [src]="'assets/img/p/' + p.itens[0].id + '.svg'" alt="" />
+          <img [src]="p.itens[0].id | foto" alt="" />
           <div>
             @for (i of p.itens; track i.id) { <b>{{ i.qtd }}{{ i.unidade === 'kg' ? ' kg' : 'x' }} {{ i.nome }}</b> }
             <span>{{ p.total | currency: 'BRL' }} · {{ p.pagamento }}</span>

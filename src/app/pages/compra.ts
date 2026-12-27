@@ -5,20 +5,28 @@ import { AvisoService } from '../core/aviso.service';
 import { CestaService } from '../core/cesta.service';
 import { CheckoutService } from '../core/checkout.service';
 import { ContaService } from '../core/conta.service';
-import { FRETE } from '../core/util';
-import { ContadorComponent, IconeComponent, TopoComponent } from '../shared/ui';
+import { FRETE_GRATIS_ACIMA, calcularFrete } from '../core/util';
+import { sugestoes } from '../core/editorial';
+import { CardComponent, ContadorComponent, FotoPipe, IconeComponent, TopoComponent } from '../shared/ui';
 import { FormCartaoComponent, FormEnderecoComponent } from './formularios';
 
 @Component({
   selector: 'app-carrinho',
   standalone: true,
-  imports: [CurrencyPipe, RouterLink, TopoComponent, ContadorComponent, IconeComponent],
+  imports: [CurrencyPipe, RouterLink, TopoComponent, ContadorComponent, IconeComponent, CardComponent, FotoPipe],
   template: `
     <app-topo titulo="Carrinho" [carrinho]="false" />
     <section class="pagina estreita">
+      @if (cesta.quantidade()) {
+        <div class="frete-barra">
+          @if (falta() > 0) { <p>Faltam <b>{{ falta() | currency: 'BRL' }}</b> para o frete grátis</p> }
+          @else { <p><b>Frete grátis garantido</b></p> }
+          <progress [value]="cesta.subtotal()" [max]="minimo" aria-label="Progresso para frete grátis"></progress>
+        </div>
+      }
       @for (l of cesta.linhas(); track l.id) {
         <div class="item">
-          <img [src]="'assets/img/p/' + l.id + '.svg'" alt="" />
+          <img [src]="l.id | foto" alt="" />
           <div><a [routerLink]="['/produto', l.id]">{{ l.produto.nome }}</a><strong>{{ l.produto.preco * l.qtd | currency: 'BRL' }}</strong><app-contador [produto]="l.produto" /></div>
           <button class="icone-btn" (click)="cesta.remover(l.id)" [attr.aria-label]="'Remover ' + l.produto.nome"><app-icone nome="fechar" /></button>
         </div>
@@ -29,8 +37,10 @@ import { FormCartaoComponent, FormEnderecoComponent } from './formularios';
       @if (cesta.quantidade()) {
         <div class="resumo">
           <div>Subtotal<strong>{{ cesta.subtotal() | currency: 'BRL' }}</strong></div>
-          <button class="botao" (click)="prosseguir()">Prosseguir</button>
+          <button class="botao" (click)="prosseguir()">Finalizar compra</button>
         </div>
+        <h2>Complete a sua mesa</h2>
+        <div class="trilho">@for (p of extras(); track p.id) { <app-card [produto]="p" /> }</div>
       }
     </section>`,
 })
@@ -39,6 +49,16 @@ export class CarrinhoComponent {
   private conta = inject(ContaService);
   private router = inject(Router);
   private aviso = inject(AvisoService);
+  minimo = FRETE_GRATIS_ACIMA;
+
+  falta(): number {
+    return this.minimo - this.cesta.subtotal();
+  }
+
+  extras() {
+    const primeiro = this.cesta.linhas()[0]?.produto;
+    return primeiro ? sugestoes(primeiro, 8).filter((p) => !this.cesta.qtd(p.id)).slice(0, 4) : [];
+  }
 
   prosseguir(): void {
     if (this.conta.logado()) {
@@ -128,13 +148,13 @@ export class EnderecoEntregaComponent {
 @Component({
   selector: 'app-confirmacao',
   standalone: true,
-  imports: [CurrencyPipe, RouterLink, TopoComponent],
+  imports: [CurrencyPipe, RouterLink, TopoComponent, FotoPipe],
   template: `
     <app-topo titulo="Confirmar compra" [carrinho]="false" />
     <section class="pagina estreita">
       <div class="miniaturas">
         @for (l of cesta.linhas(); track l.id; let ultimo = $last) {
-          <figure><img [src]="'assets/img/p/' + l.id + '.svg'" alt="" /><figcaption>{{ l.qtd }}{{ l.produto.unidade === 'kg' ? ' kg' : 'x' }} {{ l.produto.nome }}</figcaption></figure>
+          <figure><img [src]="l.id | foto" alt="" /><figcaption>{{ l.qtd }}{{ l.produto.unidade === 'kg' ? ' kg' : 'x' }} {{ l.produto.nome }}</figcaption></figure>
           @if (!ultimo) { <b>+</b> }
         }
       </div>
@@ -146,7 +166,7 @@ export class EnderecoEntregaComponent {
         <a class="botao" routerLink="/carrinho">Voltar ao carrinho</a>
       } @else {
         <div class="resumo">
-          <div>Total (frete {{ frete | currency: 'BRL' }} incluído)<strong>{{ cesta.subtotal() + frete | currency: 'BRL' }}</strong></div>
+          <div>Total ({{ frete() ? 'com frete de ' + (frete() | currency: 'BRL') : 'frete grátis' }})<strong>{{ cesta.subtotal() + frete() | currency: 'BRL' }}</strong></div>
           <button class="botao" (click)="confirmar()">Confirmar compra</button>
         </div>
       }
@@ -156,7 +176,9 @@ export class ConfirmacaoComponent {
   cesta = inject(CestaService);
   checkout = inject(CheckoutService);
   private router = inject(Router);
-  frete = FRETE;
+  frete(): number {
+    return calcularFrete(this.cesta.subtotal());
+  }
   confirmar(): void {
     if (this.checkout.confirmar()) this.router.navigateByUrl('/pedido-feito', { replaceUrl: true });
   }

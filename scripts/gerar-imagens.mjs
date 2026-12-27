@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const raiz = fileURLToPath(new URL('../src/assets/img/', import.meta.url));
 for (const d of ['p', 'categorias', 'paises']) mkdirSync(raiz + d, { recursive: true });
 
-const svg = (corpo, fundo = '#f7f3f1', vb = '0 0 200 200') =>
+const svg = (corpo, fundo = '#ede4d6', vb = '0 0 200 200') =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"><rect width="100%" height="100%" fill="${fundo}"/>${corpo}</svg>\n`;
 const salvar = (nome, conteudo) => writeFileSync(raiz + nome + '.svg', conteudo);
 const sombra = (x = 100, rx = 60, y = 178) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="7" fill="#000" opacity=".12"/>`;

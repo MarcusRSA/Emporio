@@ -1,59 +1,126 @@
 import { Component, Input, OnChanges, inject } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { Meta, Title } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AvisoService } from '../core/aviso.service';
 import { CATEGORIAS, PAISES, PRODUTOS, buscar, porId } from '../core/catalogo';
 import { CestaService } from '../core/cesta.service';
+import { HARMONIZACOES, Harmonizacao, cena, foto, itensDe, notas, sugestoes } from '../core/editorial';
 import { Produto } from '../core/models';
-import { CardComponent, IconeComponent, PrecoComponent, TopoComponent } from '../shared/ui';
+import { CardComponent, FotoPipe, IconeComponent, PrecoComponent, TopoComponent } from '../shared/ui';
+import { FRETE_GRATIS_ACIMA } from '../core/util';
 
 @Component({
   selector: 'app-inicio',
   standalone: true,
-  imports: [RouterLink, CardComponent, IconeComponent],
+  imports: [RouterLink, CurrencyPipe, CardComponent, IconeComponent, FotoPipe],
   template: `
-    <section class="banner">
-      <img src="assets/img/banner.svg" alt="" />
-      <div><h1>Empório Paulistano</h1><p>Queijos e vinhos</p></div>
-    </section>
-    <section class="pagina">
-      <div class="atalhos">
-        <a routerLink="/colecao/promocoes"><i><app-icone nome="etiqueta" /></i>Promoções</a>
-        <a routerLink="/colecao/kits"><i><app-icone nome="maleta" /></i>Kits</a>
-        <a routerLink="/colecao/premium"><i class="ouro">★★★★★</i>Premium</a>
+    <section class="hero">
+      <img src="assets/fotos/hero.jpg" alt="" fetchpriority="high" />
+      <div>
+        <p class="olho">Queijos e vinhos · Moema, São Paulo</p>
+        <h1>O prazer de uma<br /><em>boa mesa</em></h1>
+        <p>Rótulos e queijos selecionados, entregues na sua porta para noites que merecem ser lembradas.</p>
+        <div class="acoes">
+          <a class="botao claro" routerLink="/catalogo">Explorar a seleção</a>
+          <a class="botao contorno" routerLink="/colecao/kits">Presentear</a>
+        </div>
       </div>
+    </section>
 
-      <div class="titulo"><h2>Mais pedidos</h2><a routerLink="/colecao/mais-pedidos">Veja todos</a></div>
+    <ul class="garantias">
+      <li><app-icone nome="caminhao" /><span><b>Entrega no dia seguinte</b>Na Grande São Paulo</span></li>
+      <li><app-icone nome="etiqueta" /><span><b>Frete grátis</b>Acima de {{ minimo | currency: 'BRL' : 'symbol' : '1.0-0' }}</span></li>
+      <li><app-icone nome="estrela" /><span><b>Curadoria</b>Escolhas de sommelier</span></li>
+      <li><app-icone nome="maleta" /><span><b>Kits para presente</b>Prontos para surpreender</span></li>
+    </ul>
+
+    <section class="pagina">
+      <nav class="mosaico" aria-label="Coleções">
+        @for (c of colecoes; track c.rota) {
+          <a [routerLink]="c.rota"><img [src]="cena(c.foto)" alt="" loading="lazy" /><span><b>{{ c.nome }}</b>{{ c.texto }}</span></a>
+        }
+      </nav>
+
+      <header class="titulo"><div><p class="olho">Os favoritos da casa</p><h2>Mais pedidos</h2></div><a routerLink="/colecao/mais-pedidos">Ver todos</a></header>
       <div class="trilho">@for (p of maisPedidos; track p.id) { <app-card [produto]="p" /> }</div>
 
-      <div class="titulo"><h2>Kits</h2><a routerLink="/colecao/kits">{{ kits.length }} itens</a></div>
-      <div class="trilho">@for (p of kits; track p.id) { <app-card [produto]="p" /> }</div>
-
-      <div class="titulo"><h2>Escolha por região</h2></div>
-      <div class="trilho">
-        @for (r of regioes; track r.id) {
-          <a class="card regiao" [routerLink]="['/colecao', r.id]">
-            <img [src]="'assets/img/paises/' + r.id + '.svg'" alt="" loading="lazy" />
-            <span class="nome">{{ r.nome }}</span>
-            <span>{{ r.total }} {{ r.total === 1 ? 'opção' : 'opções' }}</span>
-          </a>
+      <header class="titulo"><div><p class="olho">Combinações que funcionam</p><h2>Harmonizações</h2></div></header>
+      <div class="pares">
+        @for (h of harmonizacoes; track h.titulo) {
+          <article>
+            <div class="trio">@for (p of itens(h); track p.id) { <a [routerLink]="['/produto', p.id]"><img [src]="p.id | foto" [alt]="p.nome" loading="lazy" /></a> }</div>
+            <h3>{{ h.titulo }}</h3>
+            <p>{{ h.texto }}</p>
+            <ul>@for (p of itens(h); track p.id) { <li>{{ p.nome }}<span>{{ p.preco | currency: 'BRL' }}{{ p.unidade === 'kg' ? '/kg' : '' }}</span></li> }</ul>
+            <button class="botao contorno escuro" (click)="levar(h)">Levar a combinação · {{ total(h) | currency: 'BRL' }}</button>
+          </article>
         }
       </div>
+    </section>
+
+    <section class="clube-faixa">
+      <img [src]="cena('adega')" alt="" loading="lazy" />
+      <div>
+        <p class="olho">Club Paulistano</p>
+        <h2>Todo mês, uma nova descoberta</h2>
+        <p>Vinhos e queijos renomados no conforto da sua casa, escolhidos a dedo pelos nossos sommeliers.</p>
+        <a class="botao claro" routerLink="/perfil">Conhecer o clube</a>
+      </div>
+    </section>
+
+    <section class="pagina">
+      <header class="titulo"><div><p class="olho">Do mundo para a sua taça</p><h2>Escolha por região</h2></div></header>
+      <div class="regioes">
+        @for (r of regioes; track r.id) {
+          <a [routerLink]="['/colecao', r.id]"><b>{{ r.nome }}</b><span>{{ r.total }} {{ r.total === 1 ? 'rótulo' : 'rótulos' }}</span></a>
+        }
+      </div>
+      <header class="titulo"><div><p class="olho">Para receber e presentear</p><h2>Kits</h2></div><a routerLink="/colecao/kits">{{ kits.length }} itens</a></header>
+      <div class="trilho">@for (p of kits; track p.id) { <app-card [produto]="p" /> }</div>
     </section>`,
 })
 export class InicioComponent {
+  cena = cena;
+  private cesta = inject(CestaService);
+  private aviso = inject(AvisoService);
+  minimo = FRETE_GRATIS_ACIMA;
+  harmonizacoes = HARMONIZACOES;
+  itens = itensDe;
   maisPedidos = PRODUTOS.filter((p) => p.maisPedido);
   kits = PRODUTOS.filter((p) => p.categoria === 'kits');
   regioes = PAISES.map((r) => ({ ...r, total: PRODUTOS.filter((p) => p.pais === r.id).length }));
+  colecoes = [
+    { nome: 'Queijos', texto: 'Curados, frescos e especiais', rota: '/catalogo/queijos', foto: 'emmental' },
+    { nome: 'Vinhos', texto: 'Tintos, rosés e doces', rota: '/catalogo/vinhos', foto: 'tinto' },
+    { nome: 'Premium', texto: 'Para ocasiões raras', rota: '/colecao/premium', foto: 'premium' },
+    { nome: 'Ofertas', texto: 'Preços especiais', rota: '/colecao/promocoes', foto: 'kit' },
+  ];
+
+  total(h: Harmonizacao): number {
+    return itensDe(h).reduce((s, p) => s + p.preco, 0);
+  }
+
+  levar(h: Harmonizacao): void {
+    h.ids.forEach((id) => this.cesta.adicionar(id));
+    this.aviso.mostrar(`${h.titulo} está no seu carrinho.`);
+  }
 }
 
 @Component({
   selector: 'app-colecao',
   standalone: true,
-  imports: [TopoComponent, CardComponent],
+  imports: [TopoComponent, CardComponent, FormsModule],
   template: `
     <app-topo [titulo]="titulo" />
     <section class="pagina">
+      <div class="barra-lista">
+        <span>{{ lista.length }} {{ lista.length === 1 ? 'item' : 'itens' }}</span>
+        <label>Ordenar <select name="ordem" [(ngModel)]="ordem" (ngModelChange)="ordenar()">
+          <option value="destaque">Destaques</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option>
+        </select></label>
+      </div>
       <div class="grade">@for (p of lista; track p.id) { <app-card [produto]="p" /> } @empty { <p class="vazio">Nada por aqui ainda.</p> }</div>
     </section>`,
 })
@@ -61,6 +128,14 @@ export class ColecaoComponent implements OnChanges {
   @Input() tipo = '';
   titulo = '';
   lista: Produto[] = [];
+  private base: Produto[] = [];
+  ordem = 'destaque';
+
+  ordenar(): void {
+    const destaque = (p: Produto) => Number(!!p.maisPedido) + Number(!!p.precoAntigo);
+    this.lista = [...this.base].sort((a, b) =>
+      this.ordem === 'menor' ? a.preco - b.preco : this.ordem === 'maior' ? b.preco - a.preco : destaque(b) - destaque(a));
+  }
 
   ngOnChanges(): void {
     const colecoes: Record<string, [string, (p: Produto) => boolean]> = {
@@ -72,7 +147,8 @@ export class ColecaoComponent implements OnChanges {
     const pais = PAISES.find((x) => x.id === this.tipo);
     const [titulo, filtro] = pais ? [pais.nome, (p: Produto) => p.pais === pais.id] as const : colecoes[this.tipo] ?? ['Coleção', () => false];
     this.titulo = titulo;
-    this.lista = PRODUTOS.filter(filtro);
+    this.base = PRODUTOS.filter(filtro);
+    this.ordenar();
   }
 }
 
@@ -89,7 +165,7 @@ export class ColecaoComponent implements OnChanges {
       </form>
       <div class="categorias">
         @for (c of categorias; track c.id) {
-          <a [routerLink]="['/catalogo', c.id]"><img [src]="'assets/img/categorias/' + c.id + '.svg'" alt="" />{{ c.nome }}</a>
+          <a [routerLink]="['/catalogo', c.id]"><img [src]="cena(capas[c.id])" alt="" />{{ c.nome }}</a>
         }
       </div>
     </section>`,
@@ -97,6 +173,8 @@ export class ColecaoComponent implements OnChanges {
 export class CatalogoComponent {
   private router = inject(Router);
   categorias = CATEGORIAS;
+  cena = cena;
+  capas: Record<string, string> = { queijos: 'emmental', doces: 'geleia', vinhos: 'tinto', destilados: 'whisky', acessorios: 'tabua' };
   termo = '';
   pesquisar(): void {
     this.router.navigate(['/busca'], { queryParams: { q: this.termo } });
@@ -159,22 +237,37 @@ export class BuscaComponent implements OnChanges {
 @Component({
   selector: 'app-produto',
   standalone: true,
-  imports: [TopoComponent, PrecoComponent, RouterLink],
+  imports: [TopoComponent, PrecoComponent, CardComponent, IconeComponent, RouterLink, CurrencyPipe],
   template: `
     @if (produto; as p) {
       <app-topo [titulo]="titulo" />
       <section class="pagina detalhe">
-        <img [src]="'assets/img/p/' + p.id + '.svg'" [alt]="p.nome" />
+        <img class="principal" [src]="imagem" [alt]="p.nome" />
         <div>
+          <p class="olho">{{ p.grupo }}{{ pais ? ' · ' + pais : '' }}</p>
           <h2>{{ p.nome }}</h2>
           <app-preco [produto]="p" />
-          @if (p.unidade === 'kg') { <p>Vendido por quilo. O valor final pode variar com o peso.</p> }
-          @if (p.categoria === 'queijos') { <p>Entrega apenas na Grande São Paulo.</p> }
-          <button class="botao escuro" (click)="adicionar(p)">Adicionar ao carrinho</button>
-          @if (cesta.qtd(p.id)) { <a class="botao link" routerLink="/carrinho">Ver carrinho</a> }
+          <p class="nota">{{ info.nota }}</p>
+          <button class="botao" (click)="adicionar(p)">Adicionar ao carrinho</button>
+          @if (cesta.qtd(p.id)) { <a class="botao contorno escuro" routerLink="/carrinho">Ver carrinho</a> }
+          <ul class="entrega">
+            <li><app-icone nome="caminhao" />Entrega no dia seguinte na Grande São Paulo{{ p.categoria === 'queijos' ? ' (queijos só para essa região)' : '' }}</li>
+            <li><app-icone nome="etiqueta" />Frete grátis acima de {{ minimo | currency: 'BRL' : 'symbol' : '1.0-0' }}</li>
+          </ul>
+          @if (info.servir) { <details open><summary>Como servir</summary><p>{{ info.servir }}</p></details> }
+          @if (info.harmoniza) { <details><summary>Harmoniza com</summary><p>{{ info.harmoniza }}</p></details> }
+          @if (p.unidade === 'kg') { <details><summary>Peso e preço</summary><p>Vendido por quilo. O valor final pode variar com o peso.</p></details> }
           <small>Foto ilustrativa.</small>
         </div>
       </section>
+      <section class="pagina">
+        <header class="titulo"><div><p class="olho">Complete a mesa</p><h2>Combina com</h2></div></header>
+        <div class="trilho">@for (s of combina; track s.id) { <app-card [produto]="s" /> }</div>
+      </section>
+      <div class="compra-fixa">
+        <app-preco [produto]="p" />
+        <button class="botao" (click)="adicionar(p)">Adicionar</button>
+      </div>
     } @else {
       <app-topo titulo="Produto" />
       <p class="pagina vazio">Produto não encontrado.</p>
@@ -184,13 +277,27 @@ export class ProdutoComponent implements OnChanges {
   @Input() id = '';
   cesta = inject(CestaService);
   private aviso = inject(AvisoService);
+  private tituloAba = inject(Title);
+  private meta = inject(Meta);
+  minimo = FRETE_GRATIS_ACIMA;
   produto?: Produto;
   titulo = '';
+  imagem = '';
+  pais = '';
+  info = { nota: '', servir: '', harmoniza: '' };
+  combina: Produto[] = [];
 
   ngOnChanges(): void {
     const p = porId(this.id);
     this.produto = p;
-    this.titulo = !p ? '' : p.premium ? 'Premium' : p.precoAntigo ? 'Promoções' : p.categoria === 'kits' ? 'Kit' : CATEGORIAS.find((c) => c.id === p.categoria)!.nome;
+    if (!p) return;
+    this.titulo = p.premium ? 'Premium' : p.precoAntigo ? 'Oferta' : p.categoria === 'kits' ? 'Kit' : CATEGORIAS.find((c) => c.id === p.categoria)!.nome;
+    this.imagem = foto(p);
+    this.pais = PAISES.find((x) => x.id === p.pais)?.nome ?? '';
+    this.info = notas(p);
+    this.combina = sugestoes(p);
+    this.tituloAba.setTitle(`${p.nome} · Empório Paulistano`);
+    this.meta.updateTag({ name: 'description', content: `${p.nome}. ${this.info.nota}` });
   }
 
   adicionar(p: Produto): void {

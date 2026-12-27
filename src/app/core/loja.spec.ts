@@ -3,7 +3,7 @@ import { buscar } from './catalogo';
 import { CestaService } from './cesta.service';
 import { CheckoutService } from './checkout.service';
 import { ContaService } from './conta.service';
-import { FRETE, cepGrandeSP, validadeValida } from './util';
+import { FRETE, calcularFrete, cepGrandeSP, validadeValida } from './util';
 
 describe('regras da loja', () => {
   beforeEach(() => localStorage.clear());
@@ -18,6 +18,11 @@ describe('regras da loja', () => {
   it('rejeita cartão vencido', () => {
     expect(validadeValida('12/20', new Date(2026, 0, 1))).toBeFalse();
     expect(validadeValida('01/26', new Date(2026, 0, 15))).toBeTrue();
+  });
+
+  it('cobra frete só abaixo do mínimo', () => {
+    expect(calcularFrete(499)).toBe(FRETE);
+    expect(calcularFrete(500)).toBe(0);
   });
 
   it('busca ignorando acentos', () => {
@@ -38,7 +43,7 @@ describe('regras da loja', () => {
     expect(checkout.confirmar()).toBeNull();
 
     checkout.enderecoId.set(conta.addEndereco(endereco('04077-000')));
-    expect(checkout.confirmar()?.total).toBe(770 + FRETE);
+    expect(checkout.confirmar()?.total).toBe(770); // above the free-shipping threshold
     expect(cesta.quantidade()).toBe(0);
   });
 

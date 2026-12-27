@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { CestaService } from './cesta.service';
 import { ContaService } from './conta.service';
 import { Pedido } from './models';
-import { FRETE, cepGrandeSP, novoId } from './util';
+import { calcularFrete, cepGrandeSP, novoId } from './util';
 
 @Injectable({ providedIn: 'root' })
 export class CheckoutService {
@@ -43,7 +43,7 @@ export class CheckoutService {
       criadoEm: agora.toISOString(),
       entregaPrevista: entrega.toISOString(),
       itens: this.cesta.linhas().map((l) => ({ id: l.id, nome: l.produto.nome, qtd: l.qtd, unidade: l.produto.unidade, preco: l.produto.preco })),
-      total: this.cesta.subtotal() + FRETE,
+      total: this.cesta.subtotal() + calcularFrete(this.cesta.subtotal()),
       pagamento: this.metodo() === 'pix' ? 'PIX' : `Cartão final ${this.cartao()!.final}`,
       endereco: `${e.rua}, ${e.numero} - ${e.cidade}/${e.estado}`,
     };

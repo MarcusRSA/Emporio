@@ -1,7 +1,9 @@
 import { CurrencyPipe, Location } from '@angular/common';
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, Pipe, PipeTransform, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { porId } from '../core/catalogo';
 import { CestaService } from '../core/cesta.service';
+import { foto } from '../core/editorial';
 import { Produto } from '../core/models';
 
 const ICONES = {
@@ -30,6 +32,15 @@ const ICONES = {
 } as const;
 
 export type NomeIcone = keyof typeof ICONES;
+
+/** Product photo by id: <img [src]="id | foto" /> */
+@Pipe({ name: 'foto', standalone: true })
+export class FotoPipe implements PipeTransform {
+  transform(id: string): string {
+    const p = porId(id);
+    return p ? foto(p) : 'assets/img/logo.png';
+  }
+}
 
 @Component({
   selector: 'app-icone',
@@ -120,7 +131,11 @@ export class PrecoComponent {
   imports: [RouterLink, PrecoComponent, ContadorComponent],
   template: `
     <a [routerLink]="['/produto', produto.id]">
-      <img [src]="'assets/img/p/' + produto.id + '.svg'" [alt]="produto.nome" loading="lazy" />
+      <figure>
+        <img [src]="imagem" [alt]="produto.nome" loading="lazy" />
+        @if (selo; as s) { <span class="selo">{{ s }}</span> }
+      </figure>
+      <span class="sobre">{{ produto.grupo === 'Kits' ? 'Kit' : produto.grupo }}</span>
       <span class="nome">{{ produto.nome }}</span>
       <app-preco [produto]="produto" />
     </a>
@@ -129,4 +144,11 @@ export class PrecoComponent {
 })
 export class CardComponent {
   @Input({ required: true }) produto!: Produto;
+  get imagem(): string {
+    return foto(this.produto);
+  }
+  get selo(): string {
+    const p = this.produto;
+    return p.precoAntigo ? 'Oferta' : p.premium ? 'Premium' : p.maisPedido ? 'Mais pedido' : '';
+  }
 }

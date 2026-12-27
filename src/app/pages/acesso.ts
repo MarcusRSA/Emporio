@@ -11,6 +11,8 @@ import { IconeComponent } from '../shared/ui';
   standalone: true,
   imports: [RouterLink],
   template: `
+    <div class="entrada">
+    <img class="fundo" src="assets/fotos/hero.jpg" alt="" />
     <section class="pagina estreita boas-vindas">
       <img class="logo" src="assets/img/logo-completo.png" alt="Empório Paulistano" />
       <div class="sociais">
@@ -21,7 +23,7 @@ import { IconeComponent } from '../shared/ui';
       <a class="botao" routerLink="/entrar">Fazer login</a>
       <a class="botao" routerLink="/cadastro">Cadastrar-se</a>
       <a class="botao link" routerLink="/inicio">Agora não</a>
-    </section>`,
+    </section></div>`,
 })
 export class BemVindoComponent {
   private aviso = inject(AvisoService);

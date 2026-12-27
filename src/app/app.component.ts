@@ -11,6 +11,7 @@ import { IconeComponent } from './shared/ui';
   standalone: true,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, FormsModule, IconeComponent],
   template: `
+    @if (!semMenu()) { <p class="anuncio">Frete grátis acima de R$ 500 · Entrega no dia seguinte na Grande São Paulo</p> }
     <nav class="menu" [class.oculto]="semMenu()" aria-label="Principal">
       <a class="marca" routerLink="/inicio"><img src="assets/img/logo.png" alt="" /> Empório Paulistano</a>
       <a routerLink="/inicio" routerLinkActive="ativo"><app-icone nome="casa" /><span>Destaque</span></a>
@@ -24,6 +25,18 @@ import { IconeComponent } from './shared/ui';
     </nav>
 
     <main><router-outlet /></main>
+
+    @if (!semMenu()) {
+      <footer class="rodape">
+        <div>
+          <p class="marca-rodape">Empório Paulistano</p>
+          <p>Queijos e vinhos selecionados, em Moema, São Paulo.</p>
+        </div>
+        <div><h3>Loja</h3><a routerLink="/catalogo">Catálogo</a><a routerLink="/colecao/kits">Kits</a><a routerLink="/colecao/premium">Premium</a><a routerLink="/colecao/promocoes">Ofertas</a></div>
+        <div><h3>Atendimento</h3><a routerLink="/paulistano">Sobre e termos</a><a href="tel:+5511974503740">(11) 97450-3740</a><a routerLink="/perfil">Minha conta</a></div>
+        <p class="legal">Venda proibida para menores de 18 anos. Beba com moderação. Projeto de demonstração: nenhuma cobrança é realizada.</p>
+      </footer>
+    }
 
     @if (aviso.texto()) { <div class="aviso" role="status">{{ aviso.texto() }}</div> }
 
