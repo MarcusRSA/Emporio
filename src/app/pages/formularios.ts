@@ -57,6 +57,8 @@ export class FormCartaoComponent {
   imports: [FormsModule],
   template: `
     <form (ngSubmit)="salvar()" novalidate>
+      <label class="campo"><span>Quem vai receber</span><input name="nome" [(ngModel)]="e.nome" maxlength="80" autocomplete="name" /></label>
+      <label class="campo"><span>WhatsApp com DDD</span><input name="telefone" [(ngModel)]="e.telefone" inputmode="tel" maxlength="20" autocomplete="tel" /></label>
       <label class="campo"><span>CEP</span><input name="cep" [(ngModel)]="e.cep" (input)="mascarar()" inputmode="numeric" maxlength="9" autocomplete="postal-code" /></label>
       <label class="campo"><span>Rua, avenida</span><input name="rua" [(ngModel)]="e.rua" autocomplete="address-line1" /></label>
       <label class="campo"><span>Número</span><input name="numero" [(ngModel)]="e.numero" /></label>
@@ -72,21 +74,27 @@ export class FormEnderecoComponent {
   @Output() salvo = new EventEmitter<string>();
   private conta = inject(ContaService);
   erro = signal('');
-  e = { cep: '', rua: '', numero: '', bairro: '', cidade: '', estado: '', referencia: '' };
+  e = { nome: '', telefone: '', cep: '', rua: '', numero: '', bairro: '', cidade: '', estado: '', referencia: '' };
 
   mascarar(): void {
     const d = soDigitos(this.e.cep).slice(0, 8);
     this.e.cep = d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
   }
 
-  salvar(): void {
+  async salvar(): Promise<void> {
+    if (this.e.nome.trim().length < 2) return this.erro.set('Informe quem vai receber.');
+    if (soDigitos(this.e.telefone).length < 10) return this.erro.set('Informe o telefone com DDD.');
     if (soDigitos(this.e.cep).length !== 8) return this.erro.set('CEP inválido.');
     if (![this.e.rua, this.e.numero, this.e.bairro, this.e.cidade].every((v) => v.trim())) return this.erro.set('Preencha rua, número, bairro e cidade.');
     if (!/^[a-z]{2}$/i.test(this.e.estado)) return this.erro.set('Informe o estado com 2 letras.');
-    this.salvo.emit(this.conta.addEndereco({
-      ...this.e,
-      estado: this.e.estado.toUpperCase(),
-      apelido: `Endereço ${this.conta.enderecos().length + 1}`,
-    }));
+    try {
+      this.salvo.emit(await this.conta.addEndereco({
+        ...this.e,
+        estado: this.e.estado.toUpperCase(),
+        apelido: `Endereço ${this.conta.enderecos().length + 1}`,
+      }));
+    } catch (err) {
+      this.erro.set((err as Error).message);
+    }
   }
 }

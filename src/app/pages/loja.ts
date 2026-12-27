@@ -9,7 +9,7 @@ import { CestaService } from '../core/cesta.service';
 import { HARMONIZACOES, Harmonizacao, cena, foto, itensDe, notas, sugestoes } from '../core/editorial';
 import { Produto } from '../core/models';
 import { CardComponent, FotoPipe, IconeComponent, PrecoComponent, TopoComponent } from '../shared/ui';
-import { FRETE_GRATIS_ACIMA } from '../core/util';
+import { LOJA } from '../core/loja';
 
 @Component({
   selector: 'app-inicio',
@@ -19,7 +19,7 @@ import { FRETE_GRATIS_ACIMA } from '../core/util';
     <section class="hero">
       <img src="assets/fotos/hero.jpg" alt="" fetchpriority="high" />
       <div>
-        <p class="olho">Queijos e vinhos · Moema, São Paulo</p>
+        <p class="olho">Queijos e vinhos · {{ loja.cidade }}</p>
         <h1>O prazer de uma<br /><em>boa mesa</em></h1>
         <p>Rótulos e queijos selecionados, entregues na sua porta para noites que merecem ser lembradas.</p>
         <div class="acoes">
@@ -85,8 +85,9 @@ export class InicioComponent {
   cena = cena;
   private cesta = inject(CestaService);
   private aviso = inject(AvisoService);
-  minimo = FRETE_GRATIS_ACIMA;
-  harmonizacoes = HARMONIZACOES;
+  minimo = LOJA.freteGratisAcima;
+  harmonizacoes = HARMONIZACOES.filter((h) => itensDe(h).length > 1);
+  loja = LOJA;
   itens = itensDe;
   maisPedidos = PRODUTOS.filter((p) => p.maisPedido);
   kits = PRODUTOS.filter((p) => p.categoria === 'kits');
@@ -103,7 +104,7 @@ export class InicioComponent {
   }
 
   levar(h: Harmonizacao): void {
-    h.ids.forEach((id) => this.cesta.adicionar(id));
+    itensDe(h).forEach((p) => this.cesta.adicionar(p.id));
     this.aviso.mostrar(`${h.titulo} está no seu carrinho.`);
   }
 }
@@ -279,7 +280,7 @@ export class ProdutoComponent implements OnChanges {
   private aviso = inject(AvisoService);
   private tituloAba = inject(Title);
   private meta = inject(Meta);
-  minimo = FRETE_GRATIS_ACIMA;
+  minimo = LOJA.freteGratisAcima;
   produto?: Produto;
   titulo = '';
   imagem = '';
@@ -296,7 +297,7 @@ export class ProdutoComponent implements OnChanges {
     this.pais = PAISES.find((x) => x.id === p.pais)?.nome ?? '';
     this.info = notas(p);
     this.combina = sugestoes(p);
-    this.tituloAba.setTitle(`${p.nome} · Empório Paulistano`);
+    this.tituloAba.setTitle(`${p.nome} · ${LOJA.nome}`);
     this.meta.updateTag({ name: 'description', content: `${p.nome}. ${this.info.nota}` });
   }
 

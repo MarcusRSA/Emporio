@@ -1,4 +1,6 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
+import { ContaService } from './core/conta.service';
 import { AcessoComponent, BemVindoComponent } from './pages/acesso';
 import { BuscaComponent, CatalogoComponent, CategoriaComponent, ColecaoComponent, InicioComponent, ProdutoComponent } from './pages/loja';
 import { CarrinhoComponent, ConfirmacaoComponent, EnderecoEntregaComponent, PagamentoCartaoComponent, PagamentoComponent, PedidoFeitoComponent } from './pages/compra';
@@ -30,5 +32,12 @@ export const routes: Routes = [
   { path: 'perfil/enderecos', component: EnderecosComponent, title: t('Seus endereços') },
   { path: 'perfil/enderecos/novo', component: NovoEnderecoComponent, title: t('Adicionar endereço') },
   { path: 'paulistano', component: PaulistanoComponent, title: t('Paulistano') },
+  {
+    path: 'admin',
+    title: t('Painel'),
+    // Convenience only: the database refuses everything to non-admins anyway.
+    canActivate: [() => inject(ContaService).ehAdmin() || inject(Router).parseUrl('/entrar')],
+    loadComponent: () => import('./pages/admin').then((m) => m.AdminComponent),
+  },
   { path: '**', redirectTo: 'inicio' },
 ];

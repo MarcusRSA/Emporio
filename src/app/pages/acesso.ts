@@ -94,10 +94,10 @@ export class AcessoComponent implements OnChanges {
       return this.passo.set(2);
     }
     if (this.senha.length < 8) return this.erro.set('A senha precisa de pelo menos 8 caracteres.');
-    const ok = this.modo === 'cadastro'
+    const falha = this.modo === 'cadastro'
       ? await this.conta.cadastrar(this.email, this.senha)
       : await this.conta.entrar(this.email, this.senha);
-    if (!ok) return this.erro.set('E-mail ou senha inválidos.');
+    if (falha) return this.erro.set(falha);
     this.aviso.mostrar('Boas-vindas ao Empório Paulistano!');
     this.router.navigateByUrl('/inicio');
   }

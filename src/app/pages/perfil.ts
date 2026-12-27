@@ -2,6 +2,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AvisoService } from '../core/aviso.service';
+import { db } from '../core/backend';
 import { ContaService } from '../core/conta.service';
 import { Pedido } from '../core/models';
 import { FotoPipe, IconeComponent, TopoComponent } from '../shared/ui';
@@ -21,7 +22,8 @@ import { FormCartaoComponent, FormEnderecoComponent } from './formularios';
         </div>
         @if (aba === 'conta') {
           <a class="opcao" routerLink="/perfil/pedidos"><app-icone nome="caminhao" /><span>Meus pedidos<small>Veja aqui mais detalhes de seus pedidos</small></span></a>
-          <a class="opcao" routerLink="/perfil/cartoes"><app-icone nome="cartao" /><span>Meus cartões<small>Encontre aqui seus cartões</small></span></a>
+          @if (conta.ehAdmin()) { <a class="opcao" routerLink="/admin"><app-icone nome="loja" /><span>Painel da loja<small>Pedidos, produtos e configurações</small></span></a> }
+          @if (!real) { <a class="opcao" routerLink="/perfil/cartoes"><app-icone nome="cartao" /><span>Meus cartões<small>Encontre aqui seus cartões</small></span></a> }
           <a class="opcao" routerLink="/perfil/enderecos"><app-icone nome="local" /><span>Meus endereços<small>Seus locais para receber pedidos</small></span></a>
           <label class="opcao"><app-icone nome="sino" /><span>Notificação<small>Acompanhe as melhores promoções</small></span>
             <input type="checkbox" role="switch" [checked]="conta.notificacoes()" (change)="conta.setNotificacoes(!conta.notificacoes())" />
@@ -48,9 +50,10 @@ import { FormCartaoComponent, FormEnderecoComponent } from './formularios';
 export class PerfilComponent {
   conta = inject(ContaService);
   private router = inject(Router);
+  real = !!db;
   aba: 'conta' | 'clube' = 'conta';
-  sair(): void {
-    this.conta.sair();
+  async sair(): Promise<void> {
+    await this.conta.sair();
     this.router.navigateByUrl('/');
   }
 }
@@ -68,7 +71,8 @@ export class PerfilComponent {
           <div>
             @for (i of p.itens; track i.id) { <b>{{ i.qtd }}{{ i.unidade === 'kg' ? ' kg' : 'x' }} {{ i.nome }}</b> }
             <span>{{ p.total | currency: 'BRL' }} · {{ p.pagamento }}</span>
-            @if (entregue(p)) { <span class="ok">Entregue</span> }
+            @if (p.status) { <span class="ok">Pedido #{{ p.numero }}: {{ p.status }}</span> }
+            @else if (entregue(p)) { <span class="ok">Entregue</span> }
             @else { <span><app-icone nome="caminhao" /> Programado para chegar {{ p.entregaPrevista | date: "dd/MM 'às' HH:mm" }}</span> }
           </div>
         </div>

@@ -15,15 +15,18 @@ const FOTO_POR_ID: Record<string, string> = {
   'tabua-kit': 'tabua', 'faca-inox': 'tabua', 'kit-facas': 'tabua',
 };
 
+const PADRAO: Record<Produto['categoria'], string> = {
+  queijos: 'emmental', vinhos: 'tinto', doces: 'geleia', destilados: 'licor', acessorios: 'tabua', kits: 'kit',
+};
+
 export function nomeFoto(p: Produto): string {
-  return FOTO_POR_ID[p.id]
-    ?? (p.categoria === 'kits' ? 'kit' : p.categoria === 'doces' ? 'geleia' : p.grupo === 'Rosé' ? 'rose' : 'tinto');
+  return FOTO_POR_ID[p.id] ?? (p.grupo === 'Rosé' ? 'rose' : PADRAO[p.categoria]);
 }
 
 /** Items without a matching photo keep their own illustration. */
 const SEM_FOTO = new Set(['sagu']);
 
-export const foto = (p: Produto) => (SEM_FOTO.has(p.id) ? `assets/img/p/${p.id}.svg` : `assets/fotos/${nomeFoto(p)}.jpg`);
+export const foto = (p: Produto) => p.foto ?? (SEM_FOTO.has(p.id) ? `assets/img/p/${p.id}.svg` : `assets/fotos/${nomeFoto(p)}.jpg`);
 
 /** Banners and collection tiles. */
 export const cena = (nome: string) => `assets/fotos/${nome}.jpg`;
@@ -55,7 +58,7 @@ export const HARMONIZACOES: Harmonizacao[] = [
   { titulo: 'Para celebrar', texto: 'Emmental, um bom português e doce de leite de cabra.', ids: ['emmental-argentino', 'monte-das-talhas', 'doce-leite-cabra'] },
 ];
 
-export const itensDe = (h: Harmonizacao) => h.ids.map((id) => porId(id)!);
+export const itensDe = (h: Harmonizacao) => h.ids.flatMap((id) => porId(id) ?? []);
 
 /** "Goes well with": cheese suggests wine and jam, wine suggests cheese, the rest suggests best sellers. */
 export function sugestoes(p: Produto, limite = 4): Produto[] {

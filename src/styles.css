@@ -227,3 +227,20 @@ progress::-webkit-progress-bar { background:var(--linha); } progress::-webkit-pr
   .aviso { top:96px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition:none !important; scroll-behavior:auto !important; } }
+
+.botao:disabled { opacity:.6; cursor:wait; }
+.botao.curto { width:auto; display:inline-block; margin-right:12px; }
+.indicadores { display:grid; grid-template-columns:repeat(3, 1fr); gap:1px; list-style:none; padding:0; background:var(--linha); border:1px solid var(--linha); }
+.indicadores li { background:var(--papel); padding:14px 8px; text-align:center; font-size:.75rem; color:var(--suave); }
+.indicadores b { display:block; font:600 1.6rem var(--serif); color:var(--tinta); }
+.pedido { background:var(--papel); border:1px solid var(--linha); border-radius:var(--raio); padding:14px 16px; margin:12px 0; overflow-wrap:anywhere; }
+.pedido.fechado { opacity:.6; }
+.pedido header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; } .pedido header select { margin-left:auto; }
+.pedido p, .pedido ul { margin:6px 0; } .pedido a { border-bottom:1px solid var(--ouro); }
+select, .campo select { border:1px solid var(--linha); border-radius:var(--raio); background:var(--papel); padding:8px; }
+.campo select { display:block; width:100%; margin-top:6px; text-transform:none; letter-spacing:0; font-size:1rem; color:var(--tinta); }
+.marcar { display:flex; gap:10px; align-items:center; margin:10px 0; } .marcar input { width:20px; height:20px; accent-color:var(--vinho); }
+.previa { width:160px; aspect-ratio:1; object-fit:cover; border-radius:var(--raio); }
+.opcao.apagado { opacity:.5; }
+.opcao > img[src*='/fotos/'], .opcao > img[src*='http'] { width:56px; height:56px; object-fit:cover; border-radius:var(--raio); }
+.pix { overflow-wrap:anywhere; user-select:all; }

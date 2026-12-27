@@ -1,5 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CurrencyPipe } from '@angular/common';
+import { db } from './core/backend';
+import { LOJA } from './core/loja';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AvisoService } from './core/aviso.service';
 import { CestaService } from './core/cesta.service';
@@ -9,11 +12,11 @@ import { IconeComponent } from './shared/ui';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, FormsModule, IconeComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, FormsModule, IconeComponent, CurrencyPipe],
   template: `
-    @if (!semMenu()) { <p class="anuncio">Frete grátis acima de R$ 500 · Entrega no dia seguinte na Grande São Paulo</p> }
+    @if (!semMenu()) { <p class="anuncio">Frete grátis acima de {{ loja.freteGratisAcima | currency: 'BRL' : 'symbol' : '1.0-0' }} · Entrega no dia seguinte</p> }
     <nav class="menu" [class.oculto]="semMenu()" aria-label="Principal">
-      <a class="marca" routerLink="/inicio"><img src="assets/img/logo.png" alt="" /> Empório Paulistano</a>
+      <a class="marca" routerLink="/inicio"><img src="assets/img/logo.png" alt="" /> {{ loja.nome }}</a>
       <a routerLink="/inicio" routerLinkActive="ativo"><app-icone nome="casa" /><span>Destaque</span></a>
       <a routerLink="/catalogo" routerLinkActive="ativo"><app-icone nome="catalogo" /><span>Catálogo</span></a>
       <a routerLink="/perfil" routerLinkActive="ativo"><app-icone nome="perfil" /><span>Perfil</span></a>
@@ -29,12 +32,12 @@ import { IconeComponent } from './shared/ui';
     @if (!semMenu()) {
       <footer class="rodape">
         <div>
-          <p class="marca-rodape">Empório Paulistano</p>
-          <p>Queijos e vinhos selecionados, em Moema, São Paulo.</p>
+          <p class="marca-rodape">{{ loja.nome }}</p>
+          <p>{{ loja.descricao }}, em {{ loja.cidade }}.</p>
         </div>
         <div><h3>Loja</h3><a routerLink="/catalogo">Catálogo</a><a routerLink="/colecao/kits">Kits</a><a routerLink="/colecao/premium">Premium</a><a routerLink="/colecao/promocoes">Ofertas</a></div>
-        <div><h3>Atendimento</h3><a routerLink="/paulistano">Sobre e termos</a><a href="tel:+5511974503740">(11) 97450-3740</a><a routerLink="/perfil">Minha conta</a></div>
-        <p class="legal">Venda proibida para menores de 18 anos. Beba com moderação. Projeto de demonstração: nenhuma cobrança é realizada.</p>
+        <div><h3>Atendimento</h3><a routerLink="/paulistano">Sobre e termos</a><a [href]="'tel:' + loja.telefone">{{ loja.telefone }}</a><a routerLink="/perfil">Minha conta</a></div>
+        <p class="legal">Venda proibida para menores de 18 anos. Beba com moderação.{{ demo ? ' Projeto de demonstração: nenhuma cobrança é realizada.' : '' }}</p>
       </footer>
     }
 
@@ -58,6 +61,8 @@ import { IconeComponent } from './shared/ui';
     }`,
 })
 export class AppComponent {
+  loja = LOJA;
+  demo = !db;
   aviso = inject(AvisoService);
   cesta = inject(CestaService);
   private router = inject(Router);

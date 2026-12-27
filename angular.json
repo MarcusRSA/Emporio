@@ -23,6 +23,7 @@
             "assets": [
               "src/favicon.ico",
               "src/manifest.webmanifest",
+              "src/config.json",
               "src/assets"
             ],
             "styles": [

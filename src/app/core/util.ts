@@ -1,13 +1,13 @@
-export const FRETE = 20;
-export const FRETE_GRATIS_ACIMA = 500;
-export const calcularFrete = (subtotal: number) => (subtotal >= FRETE_GRATIS_ACIMA ? 0 : FRETE);
+import { LOJA } from './loja';
+
+export const calcularFrete = (subtotal: number) => (subtotal >= LOJA.freteGratisAcima ? 0 : LOJA.frete);
 
 export const soDigitos = (s: string) => s.replace(/\D/g, '');
 
-/** Greater São Paulo uses the CEP range 01000-000 to 09999-999. */
-export function cepGrandeSP(cep: string): boolean {
+/** Is the CEP inside the store's cheese delivery area? (Greater São Paulo by default.) */
+export function cepNaArea(cep: string): boolean {
   const d = soDigitos(cep);
-  return d.length === 8 && d >= '01000000' && d <= '09999999';
+  return d.length === 8 && d >= LOJA.cepInicial && d <= LOJA.cepFinal;
 }
 
 export const emailValido = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());

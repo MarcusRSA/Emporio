@@ -1,11 +1,13 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AvisoService } from '../core/aviso.service';
 import { CestaService } from '../core/cesta.service';
-import { CheckoutService } from '../core/checkout.service';
+import { CheckoutService, Metodo } from '../core/checkout.service';
 import { ContaService } from '../core/conta.service';
-import { FRETE_GRATIS_ACIMA, calcularFrete } from '../core/util';
+import { db } from '../core/backend';
+import { LOJA } from '../core/loja';
+import { calcularFrete } from '../core/util';
 import { sugestoes } from '../core/editorial';
 import { CardComponent, ContadorComponent, FotoPipe, IconeComponent, TopoComponent } from '../shared/ui';
 import { FormCartaoComponent, FormEnderecoComponent } from './formularios';
@@ -49,7 +51,7 @@ export class CarrinhoComponent {
   private conta = inject(ContaService);
   private router = inject(Router);
   private aviso = inject(AvisoService);
-  minimo = FRETE_GRATIS_ACIMA;
+  minimo = LOJA.freteGratisAcima;
 
   falta(): number {
     return this.minimo - this.cesta.subtotal();
@@ -78,15 +80,17 @@ export class CarrinhoComponent {
     <app-topo titulo="Forma de pagamento" [carrinho]="false" />
     <section class="pagina estreita">
       <button class="opcao" (click)="escolher('pix')"><img src="assets/img/pix.svg" alt="" />PIX</button>
-      <button class="opcao" (click)="escolher('cartao')"><app-icone nome="cartao" />Cartão</button>
+      @if (real) { <button class="opcao" (click)="escolher('entrega')"><app-icone nome="cartao" /><span>Na entrega<small>Cartão na maquininha ou dinheiro</small></span></button> }
+      @else { <button class="opcao" (click)="escolher('cartao')"><app-icone nome="cartao" />Cartão</button> }
     </section>`,
 })
 export class PagamentoComponent {
   private checkout = inject(CheckoutService);
   private router = inject(Router);
-  escolher(m: 'pix' | 'cartao'): void {
+  real = !!db;
+  escolher(m: Metodo): void {
     this.checkout.metodo.set(m);
-    this.router.navigateByUrl(m === 'pix' ? '/entrega' : '/pagamento/cartao');
+    this.router.navigateByUrl(m === 'cartao' ? '/pagamento/cartao' : '/entrega');
   }
 }
 
@@ -159,7 +163,9 @@ export class EnderecoEntregaComponent {
         }
       </div>
       @if (checkout.endereco(); as e) { <p>Entrega: {{ e.rua }}, {{ e.numero }} - {{ e.bairro }}, {{ e.cidade }}/{{ e.estado }}</p> }
-      @if (checkout.metodo() === 'pix') { <p>Pagamento: PIX (demonstração, nenhuma cobrança é feita)</p> }
+      @if (checkout.metodo() === 'pix') { <p>Pagamento: PIX{{ real ? ' (a chave aparece depois de confirmar)' : ' (demonstração, nenhuma cobrança é feita)' }}</p> }
+      @if (checkout.metodo() === 'entrega') { <p>Pagamento: na entrega</p> }
+      @if (erro()) { <p class="erro" role="alert">{{ erro() }}</p> }
       @if (checkout.cartao(); as c) { @if (checkout.metodo() === 'cartao') { <p>Pagamento: cartão final {{ c.final }} (demonstração)</p> } }
       @if (checkout.impedimento(); as motivo) {
         <p class="erro" role="alert">{{ motivo }}</p>
@@ -167,7 +173,7 @@ export class EnderecoEntregaComponent {
       } @else {
         <div class="resumo">
           <div>Total ({{ frete() ? 'com frete de ' + (frete() | currency: 'BRL') : 'frete grátis' }})<strong>{{ cesta.subtotal() + frete() | currency: 'BRL' }}</strong></div>
-          <button class="botao" (click)="confirmar()">Confirmar compra</button>
+          <button class="botao" (click)="confirmar()" [disabled]="enviando()">{{ enviando() ? 'Enviando…' : 'Confirmar compra' }}</button>
         </div>
       }
     </section>`,
@@ -179,8 +185,20 @@ export class ConfirmacaoComponent {
   frete(): number {
     return calcularFrete(this.cesta.subtotal());
   }
-  confirmar(): void {
-    if (this.checkout.confirmar()) this.router.navigateByUrl('/pedido-feito', { replaceUrl: true });
+  real = !!db;
+  enviando = signal(false);
+  erro = signal('');
+
+  async confirmar(): Promise<void> {
+    this.erro.set('');
+    this.enviando.set(true);
+    try {
+      if (await this.checkout.confirmar()) await this.router.navigateByUrl('/pedido-feito', { replaceUrl: true });
+    } catch (e) {
+      this.erro.set((e as Error).message);
+    } finally {
+      this.enviando.set(false);
+    }
   }
 }
 
@@ -194,6 +212,11 @@ export class ConfirmacaoComponent {
       @if (conta.pedidos()[0]; as p) {
         <h1>Pedido confirmado!</h1>
         <p>{{ p.total | currency: 'BRL' }} · chega {{ p.entregaPrevista | date: "dd/MM 'às' HH:mm" }}</p>
+        @if (p.pagamento === 'PIX' && chavePix) {
+          <p>Pague com a chave Pix abaixo e envie o comprovante para a loja.</p>
+          <p class="pix"><b>{{ chavePix }}</b></p>
+          <button class="botao contorno escuro" (click)="copiar()">Copiar chave Pix</button>
+        }
         <a class="botao" routerLink="/perfil/pedidos">Acompanhar pedido</a>
       }
       <a class="botao link" routerLink="/inicio">Voltar ao início</a>
@@ -201,4 +224,10 @@ export class ConfirmacaoComponent {
 })
 export class PedidoFeitoComponent {
   conta = inject(ContaService);
+  private aviso = inject(AvisoService);
+  chavePix = LOJA.chavePix;
+
+  copiar(): void {
+    navigator.clipboard?.writeText(this.chavePix).then(() => this.aviso.mostrar('Chave Pix copiada.'));
+  }
 }

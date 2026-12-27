@@ -7,8 +7,11 @@ import { gravar, ler } from './util';
 export class CestaService {
   private readonly _itens = signal<ItemCesta[]>(ler<ItemCesta[]>('cesta', []).filter((i) => porId(i.id)));
 
-  readonly linhas = computed(() => this._itens().map((i) => ({ ...i, produto: porId(i.id)! })));
-  readonly quantidade = computed(() => this._itens().length);
+  readonly linhas = computed(() => this._itens().flatMap((i) => {
+    const produto = porId(i.id);
+    return produto ? [{ ...i, produto }] : [];
+  }));
+  readonly quantidade = computed(() => this.linhas().length);
   readonly subtotal = computed(() => this.linhas().reduce((s, l) => s + l.produto.preco * l.qtd, 0));
   readonly temQueijo = computed(() => this.linhas().some((l) => l.produto.categoria === 'queijos'));
 
