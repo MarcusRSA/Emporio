@@ -42,7 +42,7 @@ export async function carregarLoja(): Promise<boolean> {
   const l = loja.data;
   if (l) {
     Object.assign(LOJA, {
-      nome: l.nome, descricao: l.descricao, telefone: l.telefone, email: l.email, cidade: l.cidade, chavePix: l.chave_pix,
+      nome: l.nome, descricao: l.descricao, telefone: l.telefone, email: l.email, cidade: l.cidade, chavePix: l.chave_pix, mpPublicKey: l.mp_public_key ?? '',
       frete: Number(l.frete), freteGratisAcima: Number(l.frete_gratis_acima), cepInicial: l.cep_inicial, cepFinal: l.cep_final,
     } satisfies Loja);
   }

@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { LinhaProduto, carregarLoja, db, paraLinha, paraProduto } from './backend';
 import { Produto } from './models';
 
-export const STATUS = ['novo', 'pago', 'preparando', 'enviado', 'entregue', 'cancelado'] as const;
+export const STATUS = ['aguardando_pagamento', 'novo', 'pago', 'preparando', 'enviado', 'entregue', 'cancelado'] as const;
 
 export interface PedidoAdmin {
   id: string; numero: number; criado_em: string; status: string; pagamento: string; total: number; frete: number;
@@ -13,7 +13,7 @@ export interface PedidoAdmin {
 export interface ProdutoAdmin { produto: Produto; ativo: boolean; }
 
 export interface LojaLinha {
-  nome: string; descricao: string; telefone: string; email: string; cidade: string; chave_pix: string;
+  nome: string; descricao: string; telefone: string; email: string; cidade: string; chave_pix: string; mp_public_key: string;
   frete: number; frete_gratis_acima: number; cep_inicial: string; cep_final: string;
 }
 
@@ -29,8 +29,14 @@ export class AdminService {
     return ok(await db!.from('pedidos').select('*, pedido_itens(*)').order('criado_em', { ascending: false }).limit(200)) as PedidoAdmin[];
   }
 
-  async mudarStatus(id: string, status: string): Promise<void> {
-    ok(await db!.from('pedidos').update({ status }).eq('id', id).select('id').single());
+  async mudarStatus(p: PedidoAdmin, status: string): Promise<void> {
+    // Cancelling a card order also refunds it, which only the server function can do.
+    if (status === 'cancelado' && p.pagamento === 'cartao') {
+      const { error } = await db!.functions.invoke('pagamento', { body: { cancelar: p.id } });
+      if (error) throw new Error((await error.context?.json?.().catch(() => null))?.erro ?? 'Não foi possível cancelar e estornar.');
+      return;
+    }
+    ok(await db!.from('pedidos').update({ status }).eq('id', p.id).select('id').single());
   }
 
   async produtos(): Promise<ProdutoAdmin[]> {

@@ -259,3 +259,6 @@ select, .campo select { border:1px solid var(--linha); border-radius:var(--raio)
   html { scrollbar-color:var(--vinho) var(--fundo); }
   .trilho, .abas { scrollbar-width:thin; scrollbar-color:var(--ouro) var(--linha); }
 }
+
+.link-cancelar { align-self:flex-start; padding:0; font-size:.72rem; letter-spacing:.16em; text-transform:uppercase; color:#9f1c2c; border-bottom:1px solid currentColor; margin-top:6px; }
+.acoes-pedido { display:flex; flex-wrap:wrap; gap:8px; } .acoes-pedido .botao { margin:4px 0; padding:11px 18px; }

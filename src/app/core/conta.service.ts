@@ -65,7 +65,7 @@ export class ContaService {
       enderecos: (enderecos.data ?? []) as Endereco[],
       pedidos: (pedidos.data ?? []).map((p) => ({
         id: p.id, numero: p.numero, status: p.status, criadoEm: p.criado_em, entregaPrevista: p.entrega_prevista, total: Number(p.total),
-        pagamento: p.pagamento === 'pix' ? 'PIX' : 'Na entrega', endereco: p.endereco,
+        pagamento: p.pagamento === 'pix' ? 'PIX' : p.pagamento === 'cartao' ? 'Cartão' : 'Na entrega', endereco: p.endereco,
         itens: p.pedido_itens.map((i: any) => ({ id: i.produto_id, nome: i.nome, qtd: i.qtd, unidade: i.unidade, preco: Number(i.preco) })),
       })),
       assinante: !!perfil.data?.assinante,
@@ -168,6 +168,29 @@ export class ContaService {
 
   addPedido(p: Pedido): void {
     this.salvar({ pedidos: [p, ...this.pedidos()] });
+  }
+
+  podeCancelar(p: Pedido): boolean {
+    if (p.status) return ['aguardando_pagamento', 'novo', 'pago'].includes(p.status);
+    return new Date(p.entregaPrevista) > new Date();
+  }
+
+  /** Returns null on success, or a message for the customer. */
+  async cancelarPedido(p: Pedido): Promise<string | null> {
+    if (!db) {
+      this.salvar({ pedidos: this.pedidos().map((x) => (x.id === p.id ? { ...x, status: 'cancelado' } : x)) });
+      return null;
+    }
+    let falha: string | null = null;
+    if (p.pagamento === 'Cartão') {
+      const { error } = await db.functions.invoke('pagamento', { body: { cancelar: p.id } });
+      if (error) falha = (await error.context?.json?.().catch(() => null))?.erro ?? 'Não foi possível cancelar. Fale com a loja.';
+    } else {
+      const { error } = await db.rpc('cancelar_pedido', { p_pedido: p.id });
+      if (error) falha = error.code === 'P0001' ? error.message : 'Não foi possível cancelar. Fale com a loja.';
+    }
+    await this.carregarRemoto(this.email()!);
+    return falha;
   }
 
   private salvarPerfil(parcial: { assinante?: boolean; notificacoes?: boolean }): void {

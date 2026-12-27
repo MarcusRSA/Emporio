@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AvisoService } from '../core/aviso.service';
 import { db } from '../core/backend';
@@ -71,9 +71,21 @@ export class PerfilComponent {
           <div>
             @for (i of p.itens; track i.id) { <b>{{ i.qtd }}{{ i.unidade === 'kg' ? ' kg' : 'x' }} {{ i.nome }}</b> }
             <span>{{ p.total | currency: 'BRL' }} · {{ p.pagamento }}</span>
-            @if (p.status) { <span class="ok">Pedido #{{ p.numero }}: {{ p.status }}</span> }
+            @if (p.status === 'cancelado') { <span class="erro">{{ p.numero ? 'Pedido #' + p.numero + ': ' : '' }}cancelado</span> }
+            @else if (p.status) { <span class="ok">Pedido #{{ p.numero }}: {{ p.status.replace('_', ' ') }}</span> }
             @else if (entregue(p)) { <span class="ok">Entregue</span> }
             @else { <span><app-icone nome="caminhao" /> Programado para chegar {{ p.entregaPrevista | date: "dd/MM 'às' HH:mm" }}</span> }
+            @if (conta.podeCancelar(p)) {
+              @if (confirmando() === p.id) {
+                <span>Cancelar esta compra?</span>
+                <span class="acoes-pedido">
+                  <button class="botao curto" (click)="cancelar(p)" [disabled]="cancelando()">{{ cancelando() ? 'Cancelando…' : 'Sim, cancelar' }}</button>
+                  <button class="botao contorno escuro curto" (click)="confirmando.set('')">Voltar</button>
+                </span>
+              } @else {
+                <button class="link-cancelar" (click)="confirmando.set(p.id)">Cancelar compra</button>
+              }
+            }
           </div>
         </div>
       } @empty { <p class="vazio">Você ainda não fez pedidos.</p> }
@@ -81,6 +93,19 @@ export class PerfilComponent {
 })
 export class PedidosComponent {
   conta = inject(ContaService);
+  private aviso = inject(AvisoService);
+  confirmando = signal('');
+  cancelando = signal(false);
+
+  async cancelar(p: Pedido): Promise<void> {
+    this.cancelando.set(true);
+    const falha = await this.conta.cancelarPedido(p);
+    this.cancelando.set(false);
+    this.confirmando.set('');
+    const devolucao = p.status === 'pago' ? (p.pagamento === 'Cartão' ? ' O valor será estornado no cartão.' : ' A loja vai devolver o valor.') : '';
+    this.aviso.mostrar(falha ?? 'Compra cancelada.' + devolucao);
+  }
+
   entregue(p: Pedido): boolean {
     return new Date(p.entregaPrevista) < new Date();
   }

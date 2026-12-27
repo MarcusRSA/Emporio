@@ -6,6 +6,8 @@ export const LOJA = {
   email: 'Paulistano.SP@gmail.com',
   cidade: 'Moema, São Paulo',
   chavePix: '',
+  /** Mercado Pago public key; card payment is offered only when set. */
+  mpPublicKey: '',
   frete: 20,
   freteGratisAcima: 500,
   cepInicial: '01000000',

@@ -84,6 +84,18 @@ await teste('dono vê pedidos, muda só a situação, esconde produto e envia fo
 await teste('limita pedidos em aberto', async () => {
   let ultimo;
   for (let i = 0; i < 6; i++) ultimo = await pedir(ana.c, [{ id: 'gouda', qtd: 1 }], sp);
-  assert.match(ultimo.error.message, /muitos pedidos/);
+  assert.match(ultimo.error.message, /Muitas tentativas/);
+});
+await teste('cliente cancela só o próprio pedido e antes do preparo', async () => {
+  assert.ok((await bruno.c.rpc('cancelar_pedido', { p_pedido: pedido })).error);
+  assert.ifError((await ana.c.rpc('cancelar_pedido', { p_pedido: pedido })).error);
+  assert.equal((await ana.c.from('pedidos').select('status').eq('id', pedido).single()).data.status, 'cancelado');
+  const outro = (await pedir(dono.c, [{ id: 'miolo', qtd: 1 }], await endereco(dono.c, '04077-000'))).data;
+  await dono.c.from('pedidos').update({ status: 'preparando' }).eq('id', outro);
+  assert.ok((await dono.c.rpc('cancelar_pedido', { p_pedido: outro })).error);
+});
+await teste('pagar na entrega não existe mais e só o servidor registra pagamento', async () => {
+  assert.match((await pedir(bruno.c, [{ id: 'miolo', qtd: 1 }], sp, 'na_entrega')).error.message, /inválida/);
+  assert.ok((await ana.c.rpc('registrar_pagamento', { p_pedido: pedido, p_mp_id: '1', p_status: 'approved', p_valor: 1 })).error);
 });
 console.log(n, 'verificações passaram');

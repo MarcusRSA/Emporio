@@ -456,6 +456,8 @@
     }
   },
 
+  // Mercado Pago calls this function without a login, so it checks the customer itself.
+  "functions": { "pagamento": { "verify_jwt": false } },
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

@@ -36,11 +36,11 @@ const produtoVazio = (): Produto => ({ id: '', nome: '', categoria: 'vinhos', gr
               <b>#{{ p.numero }} · {{ p.cliente_nome }}</b>
               <span>{{ p.criado_em | date: "dd/MM HH:mm" }}</span>
               <select [ngModel]="p.status" (ngModelChange)="status(p, $event)" [attr.aria-label]="'Situação do pedido ' + p.numero">
-                @for (s of listaStatus; track s) { <option [value]="s">{{ s }}</option> }
+                @for (s of listaStatus; track s) { <option [value]="s">{{ s.replace('_', ' ') }}</option> }
               </select>
             </header>
             <ul>@for (i of p.pedido_itens; track i.produto_id) { <li>{{ i.qtd }}{{ i.unidade === 'kg' ? ' kg' : 'x' }} {{ i.nome }}</li> }</ul>
-            <p>{{ p.total | currency: 'BRL' }} · {{ p.pagamento === 'pix' ? 'PIX' : 'pagamento na entrega' }}</p>
+            <p>{{ p.total | currency: 'BRL' }} · {{ p.pagamento === 'pix' ? 'PIX (confira o recebimento)' : p.pagamento === 'cartao' ? 'cartão (Mercado Pago)' : 'na entrega' }}</p>
             <p>{{ p.endereco }}</p>
             <p><a [href]="whatsapp(p)" target="_blank" rel="noopener">WhatsApp {{ p.cliente_telefone }}</a> · {{ p.cliente_email }}</p>
           </article>
@@ -99,6 +99,7 @@ const produtoVazio = (): Produto => ({ id: '', nome: '', categoria: 'vinhos', gr
             <label class="campo">E-mail<input name="email" type="email" [(ngModel)]="l.email" /></label>
             <label class="campo">Bairro e cidade<input name="cidade" [(ngModel)]="l.cidade" /></label>
             <label class="campo">Chave Pix (aparece para quem escolher Pix)<input name="chave_pix" [(ngModel)]="l.chave_pix" /></label>
+            <label class="campo">Mercado Pago: Public Key (liga o cartão no site)<input name="mp_public_key" [(ngModel)]="l.mp_public_key" autocomplete="off" /></label>
             <label class="campo">Frete (R$)<input name="frete" type="number" min="0" step="0.01" [(ngModel)]="l.frete" /></label>
             <label class="campo">Frete grátis a partir de (R$)<input name="gratis" type="number" min="0" step="0.01" [(ngModel)]="l.frete_gratis_acima" /></label>
             <label class="campo">Queijos: CEP inicial<input name="cepi" [(ngModel)]="l.cep_inicial" inputmode="numeric" maxlength="9" /></label>
@@ -153,7 +154,7 @@ export class AdminComponent implements OnInit {
   }
 
   resumo() {
-    const validos = this.pedidos().filter((p) => p.status !== 'cancelado');
+    const validos = this.pedidos().filter((p) => p.status !== 'cancelado' && p.status !== 'aguardando_pagamento');
     const agora = new Date();
     const mesmoMes = (d: Date) => d.getMonth() === agora.getMonth() && d.getFullYear() === agora.getFullYear();
     return {
@@ -165,7 +166,12 @@ export class AdminComponent implements OnInit {
 
   status(p: PedidoAdmin, status: string): void {
     this.tentar(async () => {
-      await this.admin.mudarStatus(p.id, status);
+      try {
+        await this.admin.mudarStatus(p, status);
+      } catch (e) {
+        this.pedidos.set(await this.admin.pedidos());
+        throw e;
+      }
       this.pedidos.update((lista) => lista.map((x) => (x.id === p.id ? { ...x, status } : x)));
       this.aviso.mostrar(`Pedido #${p.numero}: ${status}.`);
     });
@@ -213,7 +219,10 @@ export class AdminComponent implements OnInit {
   salvarLoja(): void {
     const l = this.loja()!;
     this.tentar(async () => {
-      await this.admin.salvarLoja({ ...l, cep_inicial: soDigitos(l.cep_inicial), cep_final: soDigitos(l.cep_final) });
+      if (l.mp_public_key && !/^(APP_USR|TEST)-/.test(l.mp_public_key.trim())) throw new Error('A Public Key começa com APP_USR- ou TEST-.');
+      // A secret Access Token is much longer than a public key and must never be stored here.
+      if (l.mp_public_key.trim().length > 50) throw new Error('Isso parece o Access Token, que é secreto. Use a Public Key.');
+      await this.admin.salvarLoja({ ...l, mp_public_key: l.mp_public_key.trim(), cep_inicial: soDigitos(l.cep_inicial), cep_final: soDigitos(l.cep_final) });
       this.aviso.mostrar('Dados da loja salvos.');
     });
   }

@@ -10,6 +10,7 @@ import { LOJA } from '../core/loja';
 import { calcularFrete } from '../core/util';
 import { sugestoes } from '../core/editorial';
 import { CardComponent, ContadorComponent, FotoPipe, IconeComponent, TopoComponent } from '../shared/ui';
+import { CartaoMpComponent } from './cartao-mp';
 import { FormCartaoComponent, FormEnderecoComponent } from './formularios';
 
 @Component({
@@ -80,7 +81,7 @@ export class CarrinhoComponent {
     <app-topo titulo="Forma de pagamento" [carrinho]="false" />
     <section class="pagina estreita">
       <button class="opcao" (click)="escolher('pix')"><img src="assets/img/pix.svg" alt="" />PIX</button>
-      @if (real) { <button class="opcao" (click)="escolher('entrega')"><app-icone nome="cartao" /><span>Na entrega<small>Cartão na maquininha ou dinheiro</small></span></button> }
+      @if (real) { @if (cartaoAtivo) { <button class="opcao" (click)="escolher('cartao')"><app-icone nome="cartao" /><span>Cartão<small>Crédito ou débito, pelo Mercado Pago</small></span></button> } }
       @else { <button class="opcao" (click)="escolher('cartao')"><app-icone nome="cartao" />Cartão</button> }
     </section>`,
 })
@@ -88,9 +89,10 @@ export class PagamentoComponent {
   private checkout = inject(CheckoutService);
   private router = inject(Router);
   real = !!db;
+  cartaoAtivo = !!LOJA.mpPublicKey;
   escolher(m: Metodo): void {
     this.checkout.metodo.set(m);
-    this.router.navigateByUrl(m === 'cartao' ? '/pagamento/cartao' : '/entrega');
+    this.router.navigateByUrl(m === 'cartao' && !this.real ? '/pagamento/cartao' : '/entrega');
   }
 }
 
@@ -152,7 +154,7 @@ export class EnderecoEntregaComponent {
 @Component({
   selector: 'app-confirmacao',
   standalone: true,
-  imports: [CurrencyPipe, RouterLink, TopoComponent, FotoPipe],
+  imports: [CurrencyPipe, RouterLink, TopoComponent, FotoPipe, CartaoMpComponent],
   template: `
     <app-topo titulo="Confirmar compra" [carrinho]="false" />
     <section class="pagina estreita">
@@ -164,17 +166,20 @@ export class EnderecoEntregaComponent {
       </div>
       @if (checkout.endereco(); as e) { <p>Entrega: {{ e.rua }}, {{ e.numero }} - {{ e.bairro }}, {{ e.cidade }}/{{ e.estado }}</p> }
       @if (checkout.metodo() === 'pix') { <p>Pagamento: PIX{{ real ? ' (a chave aparece depois de confirmar)' : ' (demonstração, nenhuma cobrança é feita)' }}</p> }
-      @if (checkout.metodo() === 'entrega') { <p>Pagamento: na entrega</p> }
+      @if (real && checkout.metodo() === 'cartao') { <p>Pagamento: cartão, processado pelo Mercado Pago</p> }
       @if (erro()) { <p class="erro" role="alert">{{ erro() }}</p> }
-      @if (checkout.cartao(); as c) { @if (checkout.metodo() === 'cartao') { <p>Pagamento: cartão final {{ c.final }} (demonstração)</p> } }
+      @if (checkout.cartao(); as c) { @if (!real && checkout.metodo() === 'cartao') { <p>Pagamento: cartão final {{ c.final }} (demonstração)</p> } }
       @if (checkout.impedimento(); as motivo) {
         <p class="erro" role="alert">{{ motivo }}</p>
         <a class="botao" routerLink="/carrinho">Voltar ao carrinho</a>
       } @else {
         <div class="resumo">
           <div>Total ({{ frete() ? 'com frete de ' + (frete() | currency: 'BRL') : 'frete grátis' }})<strong>{{ cesta.subtotal() + frete() | currency: 'BRL' }}</strong></div>
-          <button class="botao" (click)="confirmar()" [disabled]="enviando()">{{ enviando() ? 'Enviando…' : 'Confirmar compra' }}</button>
+          @if (!(real && checkout.metodo() === 'cartao')) {
+            <button class="botao" (click)="confirmar()" [disabled]="enviando()">{{ enviando() ? 'Enviando…' : 'Confirmar compra' }}</button>
+          }
         </div>
+        @if (real && checkout.metodo() === 'cartao') { <app-cartao-mp [valor]="cesta.subtotal() + frete()" [pagar]="pagarCartao" /> }
       }
     </section>`,
 })
@@ -188,6 +193,18 @@ export class ConfirmacaoComponent {
   real = !!db;
   enviando = signal(false);
   erro = signal('');
+
+  /** Passed to Mercado Pago's form; rejecting lets the customer try again. */
+  pagarCartao = async (dados: unknown): Promise<void> => {
+    this.erro.set('');
+    try {
+      await this.checkout.pagarCartao(dados);
+    } catch (e) {
+      this.erro.set((e as Error).message);
+      throw e;
+    }
+    await this.router.navigateByUrl('/pedido-feito', { replaceUrl: true });
+  };
 
   async confirmar(): Promise<void> {
     this.erro.set('');
@@ -210,7 +227,7 @@ export class ConfirmacaoComponent {
     <section class="pagina estreita boas-vindas">
       <img class="logo" src="assets/img/logo-completo.png" alt="" />
       @if (conta.pedidos()[0]; as p) {
-        <h1>Pedido confirmado!</h1>
+        <h1>{{ p.status === 'aguardando_pagamento' ? 'Pagamento em análise' : p.status === 'pago' ? 'Pagamento aprovado!' : 'Pedido confirmado!' }}</h1>
         <p>{{ p.total | currency: 'BRL' }} · chega {{ p.entregaPrevista | date: "dd/MM 'às' HH:mm" }}</p>
         @if (p.pagamento === 'PIX' && chavePix) {
           <p>Pague com a chave Pix abaixo e envie o comprovante para a loja.</p>
