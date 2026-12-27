@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="100%" height="100%" fill="#f7f3f1"/><ellipse cx="100" cy="178" rx="90" ry="7" fill="#000" opacity=".12"/><g transform="translate(52 176) scale(0.9)">
+<path d="M-9-152h18v34c0 14 17 18 17 40v72q0 6-6 6h-40q-6 0-6-6v-72c0-22 17-26 17-40z" fill="#2b0d16"/>
+<rect x="-10" y="-156" width="20" height="26" rx="3" fill="#c9a227"/>
+<rect x="-26" y="-68" width="52" height="46" fill="#f3ead8"/>
+<path d="M-18-58h36M-14-32h28" stroke="#801d4c" stroke-width="1.5"/>
+<text x="0" y="-42" text-anchor="middle" font-family="Georgia,serif" font-size="10" fill="#2b0d16">PT</text>
+<path d="M-19-90v78" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".18"/></g><g transform="translate(148 176) scale(0.9)">
+<path d="M-9-152h18v34c0 14 17 18 17 40v72q0 6-6 6h-40q-6 0-6-6v-72c0-22 17-26 17-40z" fill="#2b0d16"/>
+<rect x="-10" y="-156" width="20" height="26" rx="3" fill="#8b1a1a"/>
+<rect x="-26" y="-68" width="52" height="46" fill="#f3ead8"/>
+<path d="M-18-58h36M-14-32h28" stroke="#801d4c" stroke-width="1.5"/>
+<text x="0" y="-42" text-anchor="middle" font-family="Georgia,serif" font-size="10" fill="#2b0d16">AR</text>
+<path d="M-19-90v78" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".18"/></g><g transform="translate(100 176) scale(1)">
+<path d="M-9-152h18v34c0 14 17 18 17 40v72q0 6-6 6h-40q-6 0-6-6v-72c0-22 17-26 17-40z" fill="#2b0d16"/>
+<rect x="-10" y="-156" width="20" height="26" rx="3" fill="#161616"/>
+<rect x="-26" y="-68" width="52" height="46" fill="#f3ead8"/>
+<path d="M-18-58h36M-14-32h28" stroke="#801d4c" stroke-width="1.5"/>
+<text x="0" y="-42" text-anchor="middle" font-family="Georgia,serif" font-size="10" fill="#2b0d16">IT</text>
+<path d="M-19-90v78" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".18"/></g></svg>

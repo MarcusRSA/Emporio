@@ -1,27 +1,35 @@
-# Loja2025
+# Empório Paulistano
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 17.3.6.
+Loja de queijos e vinhos: site responsivo que também pode ser instalado no celular como app (PWA). Angular 17.
 
-## Development server
+## Rodando
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+```bash
+npm install
+npm start          # http://localhost:4200
+npm test           # testes das regras da loja (precisa de Chrome; CHROME_BIN aponta para outro navegador)
+npm run build      # gera dist/loja2025/browser
+```
 
-## Code scaffolding
+## Instalar como app
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+Publique a pasta `dist/loja2025/browser` em um host com HTTPS (Vercel, Netlify etc.), com todas as rotas redirecionando para `index.html`. No celular, abra o site e use "Adicionar à tela inicial". O modo offline só existe na build de produção.
 
-## Build
+## Estrutura
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+| Pasta | Conteúdo |
+| --- | --- |
+| `src/app/core` | catálogo, carrinho, conta, pedido e validações |
+| `src/app/pages` | telas |
+| `src/app/shared` | componentes reutilizados |
+| `src/assets/img` | logo e ilustrações (geradas por `node scripts/gerar-imagens.mjs`) |
 
-## Running unit tests
+Para mudar produtos e preços, edite `src/app/core/catalogo.ts`. A imagem de cada produto é `src/assets/img/p/<id>.svg`.
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+## O que é demonstração
 
-## Running end-to-end tests
+- Não há servidor: contas, endereços e pedidos ficam no `localStorage` do navegador.
+- PIX e cartão não cobram nada. Do cartão são guardados apelido, titular, validade e os 4 últimos dígitos.
+- Login com Google, Facebook e X ainda não está ligado.
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
-
-## Further help
-
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+Antes de vender de verdade são necessários um backend com autenticação, um provedor de pagamento e verificação de idade.
