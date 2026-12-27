@@ -20,21 +20,13 @@ export function nomeFoto(p: Produto): string {
     ?? (p.categoria === 'kits' ? 'kit' : p.categoria === 'doces' ? 'geleia' : p.grupo === 'Rosé' ? 'rose' : 'tinto');
 }
 
-/**
- * Photos available in src/assets/fotos. To add one, save it there as <name>.jpg and list the name here:
- * every product and banner that uses it picks it up. Missing ones fall back to the illustration.
- */
-const FOTOS = new Set(['hero', 'brie', 'bufala', 'emmental', 'fatiados', 'maturado', 'tinto']);
+/** Items without a matching photo keep their own illustration. */
+const SEM_FOTO = new Set(['sagu']);
 
-const imagem = (nome: string, ilustracao: string) => (FOTOS.has(nome) ? `assets/fotos/${nome}.jpg` : `assets/img/${ilustracao}.svg`);
-
-export const foto = (p: Produto) => imagem(nomeFoto(p), `p/${p.id}`);
+export const foto = (p: Produto) => (SEM_FOTO.has(p.id) ? `assets/img/p/${p.id}.svg` : `assets/fotos/${nomeFoto(p)}.jpg`);
 
 /** Banners and collection tiles. */
-export const cena = (nome: string) => imagem(nome, `p/${SUBSTITUTO[nome]}`);
-const SUBSTITUTO: Record<string, string> = {
-  premium: 'tinto-dragao', kit: 'luiz-argenta', adega: 'kit-expedicion', geleia: 'geleia-syrah', whisky: 'jack-daniels', tabua: 'tabua-kit',
-};
+export const cena = (nome: string) => `assets/fotos/${nome}.jpg`;
 
 const NOTAS: Record<string, { nota: string; servir: string; harmoniza: string }> = {
   'Fatiado e ralado': { nota: 'Prático para o dia a dia, com textura macia e sabor equilibrado.', servir: 'Retire da geladeira 20 minutos antes.', harmoniza: 'Vinhos brancos leves e tintos jovens.' },

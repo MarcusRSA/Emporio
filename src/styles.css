@@ -227,5 +227,3 @@ progress::-webkit-progress-bar { background:var(--linha); } progress::-webkit-pr
   .aviso { top:96px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition:none !important; scroll-behavior:auto !important; } }
-
-.clube-faixa img[src$='.svg'] { object-fit:contain; background:#ede4d6; }
