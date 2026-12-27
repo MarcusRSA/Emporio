@@ -68,7 +68,7 @@ main { display:block; padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
 .titulo h2 { margin:0; }
 .titulo a { font-size:.72rem; letter-spacing:.18em; text-transform:uppercase; border-bottom:1px solid var(--ouro); white-space:nowrap; }
 
-.trilho { display:flex; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:14px; scrollbar-width:thin; }
+.trilho { display:flex; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:16px; }
 .trilho > * { flex:0 0 clamp(170px, 56vw, 260px); scroll-snap-align:start; }
 .grade { display:grid; grid-template-columns:repeat(auto-fill, minmax(155px, 1fr)); gap:26px 14px; }
 
@@ -244,3 +244,18 @@ select, .campo select { border:1px solid var(--linha); border-radius:var(--raio)
 .opcao.apagado { opacity:.5; }
 .opcao > img[src*='/fotos/'], .opcao > img[src*='http'] { width:56px; height:56px; object-fit:cover; border-radius:var(--raio); }
 .pix { overflow-wrap:anywhere; user-select:all; }
+
+/* Scrollbars: page in wine, carousels as a fine gold line. */
+::-webkit-scrollbar { width:11px; height:11px; }
+::-webkit-scrollbar-track { background:var(--fundo); }
+::-webkit-scrollbar-thumb { background:var(--vinho); border:3px solid var(--fundo); border-radius:99px; }
+::-webkit-scrollbar-thumb:hover { background:var(--ouro); }
+.trilho::-webkit-scrollbar, .abas::-webkit-scrollbar { height:3px; }
+.trilho::-webkit-scrollbar-track, .abas::-webkit-scrollbar-track { background:var(--linha); border-radius:99px; }
+.trilho::-webkit-scrollbar-thumb, .abas::-webkit-scrollbar-thumb { background:var(--ouro); border:0; }
+.trilho:hover::-webkit-scrollbar-thumb { background:var(--vinho); }
+/* Firefox has no ::-webkit-scrollbar; these properties would override the rules above elsewhere. */
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-color:var(--vinho) var(--fundo); }
+  .trilho, .abas { scrollbar-width:thin; scrollbar-color:var(--ouro) var(--linha); }
+}
